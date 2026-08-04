@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Rhythm</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root{
+    --ink:#1c2027; --paper:#f6f2ea; --paper-dim:#ece5d6;
+    --coral:#e0684a; --sage:#7c8f6f; --gold:#c9a227;
+    --line:rgba(28,32,39,0.14); --muted:#8b8577;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;min-height:100vh;padding:48px 24px 100px;}
+  .wrap{max-width:1100px;margin:0 auto;}
+  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:24px;margin-bottom:32px;flex-wrap:wrap;gap:16px;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:var(--coral);margin-bottom:8px;display:block;}
+  h1{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(32px,5vw,48px);line-height:0.95;letter-spacing:-0.01em;}
+  .status{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--sage);}
+  .dot.loading{background:var(--gold);animation:pulse 1s infinite;}
+  .dot.error{background:var(--coral);}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+  button{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;background:var(--ink);color:var(--paper);border:none;padding:8px 14px;border-radius:6px;cursor:pointer;margin-left:10px;}
+  button:hover{opacity:0.85;}
+  .table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper-dim);}
+  table{border-collapse:collapse;width:100%;min-width:700px;font-size:13px;}
+  th,td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);border-right:1px solid var(--line);}
+  th:last-child,td:last-child{border-right:none;}
+  tr:last-child td{border-bottom:none;}
+  thead th{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);background:var(--paper);font-weight:500;}
+  tbody th{font-family:'Fraunces',serif;font-weight:600;font-size:16px;background:var(--paper);white-space:nowrap;}
+  .tag{display:inline-block;padding:3px 8px;border-radius:5px;font-size:12px;font-weight:600;margin:2px 4px 2px 0;}
+  .tag.default{background:rgba(28,32,39,0.08);color:var(--ink);}
+  .tag.class{background:rgba(224,104,74,0.18);color:var(--coral);}
+  .tag.chore{background:rgba(124,143,111,0.2);color:#4d5c43;}
+  .msg{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);padding:24px;text-align:center;}
+  .connect-box{text-align:center;padding:60px 20px;}
+  .connect-box a{
+    display:inline-block;margin-top:16px;background:var(--coral);color:var(--paper);
+    font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.04em;text-transform:uppercase;
+    padding:12px 24px;border-radius:8px;text-decoration:none;
+  }
+  footer{max-width:1100px;margin:32px auto 0;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <span class="eyebrow">Personal Schedule</span>
+      <h1>Weekly Rhythm</h1>
+    </div>
+    <div class="status">
+      <span class="dot loading" id="statusDot"></span>
+      <span id="statusText">Checking connection…</span>
+      <button onclick="loadSchedule()">Refresh</button>
+    </div>
+  </header>
+  <div id="content"><div class="msg">Loading…</div></div>
+  <footer>Synced live from Google Calendar via this app's own connection.</footer>
+</div>
+
+<script>
+async function loadSchedule(){
+  const dot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const content = document.getElementById('content');
+  dot.className = 'dot loading';
+  statusText.textContent = 'Syncing…';
+  content.innerHTML = '<div class="msg">Loading your week…</div>';
+
+  try{
+    const statusRes = await fetch('/api/status');
+    const status = await statusRes.json();
+
+    if(!status.connected){
+      dot.className = 'dot error';
+      statusText.textContent = 'Not connected';
+      content.innerHTML = '<div class="connect-box"><div class="msg">This app isn\'t connected to a Google Calendar yet.</div><a href="/auth/google">Connect Google Calendar</a></div>';
+      return;
+    }
+
+    const res = await fetch('/api/events');
+    if(!res.ok){
+      throw new Error('fetch failed');
+    }
+    const data = await res.json();
+    renderTable(data.events || []);
+    dot.className = 'dot';
+    statusText.textContent = 'Synced ' + new Date().toLocaleTimeString();
+  } catch(err){
+    console.error(err);
+    dot.className = 'dot error';
+    statusText.textContent = 'Could not sync';
+    content.innerHTML = '<div class="msg">Couldn\'t reach Google Calendar. Try Refresh.</div>';
+  }
+}
+
+function tagClass(summary){
+  const s = (summary || '').toLowerCase();
+  if(s.includes('class')) return 'class';
+  if(s.includes('laundry') || s.includes('chore')) return 'chore';
+  return 'default';
+}
+
+function fmtTime(iso, allDay){
+  if(allDay) return 'All day';
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function fmtDay(iso){
+  const d = new Date(iso);
+  return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function renderTable(events){
+  const content = document.getElementById('content');
+  if(!events.length){
+    content.innerHTML = '<div class="msg">Nothing found on your calendar for the next 7 days.</div>';
+    return;
+  }
+  const byDay = {};
+  events.forEach(e => {
+    const key = fmtDay(e.start);
+    if(!byDay[key]) byDay[key] = [];
+    byDay[key].push(e);
+  });
+
+  let html = '<div class="table-scroll"><table><thead><tr><th>Day</th><th>Schedule</th></tr></thead><tbody>';
+  Object.keys(byDay).forEach(day => {
+    html += '<tr><th>' + day + '</th><td>';
+    byDay[day].forEach(e => {
+      html += '<span class="tag ' + tagClass(e.summary) + '">' + fmtTime(e.start, e.allDay) + ' — ' + e.summary + '</span>';
+    });
+    html += '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  content.innerHTML = html;
+}
+
+loadSchedule();
+</script>
+</body>
+</html>
