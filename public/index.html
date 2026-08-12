@@ -3,145 +3,414 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Weekly Rhythm</title>
+<title>Weekly Rhythm OS</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
   :root{
-    --ink:#1c2027; --paper:#f6f2ea; --paper-dim:#ece5d6;
-    --coral:#e0684a; --sage:#7c8f6f; --gold:#c9a227;
-    --line:rgba(28,32,39,0.14); --muted:#8b8577;
+    --bg:#0a0b0d; --card:#121317; --card-2:#1a1b20;
+    --text:#e9e9e6; --muted:#6b6f76; --line:#232428;
+    --green:#5dcaa5; --coral:#e0684a; --gold:#c9a227;
   }
   *{box-sizing:border-box;margin:0;padding:0;}
-  body{background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;min-height:100vh;padding:48px 24px 100px;}
-  .wrap{max-width:1100px;margin:0 auto;}
-  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:24px;margin-bottom:32px;flex-wrap:wrap;gap:16px;}
-  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:var(--coral);margin-bottom:8px;display:block;}
-  h1{font-family:'Fraunces',serif;font-weight:700;font-size:clamp(32px,5vw,48px);line-height:0.95;letter-spacing:-0.01em;}
-  .status{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--sage);}
-  .dot.loading{background:var(--gold);animation:pulse 1s infinite;}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;font-size:13px;}
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line);}
+  .brand{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text);letter-spacing:0.06em;display:flex;align-items:center;gap:8px;}
+  .brand .live{width:6px;height:6px;border-radius:50%;background:var(--green);}
+  nav{display:flex;gap:22px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.06em;color:var(--muted);}
+  nav span.active{color:var(--text);}
+  .topright{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);}
+
+  .layout{display:grid;grid-template-columns:280px 1fr 280px;gap:14px;padding:16px;max-width:1400px;margin:0 auto;}
+  @media (max-width:1000px){.layout{grid-template-columns:1fr;}}
+  .col{display:flex;flex-direction:column;gap:14px;}
+
+  .card{background:var(--card);border-radius:12px;padding:16px 18px;border:1px solid var(--line);}
+  .label{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px;display:flex;justify-content:space-between;}
+
+  .row{display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer;}
+  .box{width:14px;height:14px;border-radius:4px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .box.on{background:var(--green);border-color:var(--green);}
+  .box.on::after{content:"";width:5px;height:5px;background:var(--bg);border-radius:1px;}
+  .row-text{font-size:12px;}
+  .row-text.done{color:var(--muted);text-decoration:line-through;}
+
+  .add-row{display:flex;gap:6px;margin-top:8px;}
+  input, .num-input{background:var(--card-2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 9px;font-size:12px;font-family:'Inter',sans-serif;width:100%;}
+  input::placeholder{color:var(--muted);}
+  button.mini{background:var(--card-2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 12px;font-size:12px;cursor:pointer;white-space:nowrap;}
+  button.mini:hover{border-color:var(--muted);}
+
+  .operator{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .avatar{width:40px;height:40px;border-radius:50%;background:var(--card-2);display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:16px;}
+  .op-name{font-weight:600;font-size:14px;}
+  .op-role{font-size:11px;color:var(--muted);}
+  .stat-pair{display:flex;justify-content:space-between;margin-top:12px;}
+  .stat-pair div .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;}
+  .stat-pair div .v{font-size:13px;margin-top:2px;}
+
+  .greeting{font-family:'Fraunces',serif;font-weight:500;font-size:22px;margin-bottom:14px;}
+  .capture{display:flex;gap:8px;}
+  .capture input{flex:1;}
+
+  .habit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .habit-tile{background:var(--card-2);border-radius:8px;padding:10px 12px;cursor:pointer;}
+  .habit-tile .row{padding:0;}
+
+  .big-num{font-family:'Fraunces',serif;font-size:26px;font-weight:600;}
+  .sub-num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-top:2px;}
+  .finance-row{display:flex;gap:8px;margin-top:10px;}
+  .finance-row input{flex:1;}
+  .delete-x{color:var(--muted);cursor:pointer;font-size:11px;margin-left:auto;}
+  .msg{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);padding:6px 0;}
+
+  .week-tabs{display:flex;gap:6px;margin-bottom:12px;}
+  .week-tabs .d{flex:1;text-align:center;padding:8px 4px;border-radius:8px;background:var(--card-2);}
+  .week-tabs .d.today{border:1px solid var(--green);}
+  .week-tabs .dow{font-size:9px;color:var(--muted);}
+  .week-tabs .num{font-size:13px;margin-top:2px;}
+
+  .events-list{max-height:200px;overflow-y:auto;}
+  .ev{font-size:11px;color:var(--muted);padding:4px 0;border-top:1px solid var(--line);}
+  .ev:first-child{border-top:none;}
+
+  .time-row{display:grid;grid-template-columns:56px 1fr;gap:10px;border-top:1px solid var(--line);padding:5px 0;}
+  .time-row:first-child{border-top:none;}
+  .time-label{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);}
+  .time-events{display:flex;flex-wrap:wrap;gap:6px;}
+  .time-pill{font-size:11px;background:var(--card-2);border-radius:6px;padding:2px 8px;color:var(--text);}
+  .time-empty{color:var(--line);}
+  .connect-box{text-align:center;padding:20px 10px;}
+  .connect-box a{display:inline-block;margin-top:10px;background:var(--coral);color:var(--bg);font-family:'JetBrains Mono',monospace;font-size:12px;padding:8px 16px;border-radius:6px;text-decoration:none;}
+  .status{display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--green);}
+  .dot.loading{background:var(--gold);}
   .dot.error{background:var(--coral);}
-  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
-  button{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;background:var(--ink);color:var(--paper);border:none;padding:8px 14px;border-radius:6px;cursor:pointer;margin-left:10px;}
-  button:hover{opacity:0.85;}
-  .table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper-dim);}
-  table{border-collapse:collapse;width:100%;min-width:700px;font-size:13px;}
-  th,td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);border-right:1px solid var(--line);}
-  th:last-child,td:last-child{border-right:none;}
-  tr:last-child td{border-bottom:none;}
-  thead th{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);background:var(--paper);font-weight:500;}
-  tbody th{font-family:'Fraunces',serif;font-weight:600;font-size:16px;background:var(--paper);white-space:nowrap;}
-  .tag{display:inline-block;padding:3px 8px;border-radius:5px;font-size:12px;font-weight:600;margin:2px 4px 2px 0;}
-  .tag.default{background:rgba(28,32,39,0.08);color:var(--ink);}
-  .tag.class{background:rgba(224,104,74,0.18);color:var(--coral);}
-  .tag.chore{background:rgba(124,143,111,0.2);color:#4d5c43;}
-  .msg{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);padding:24px;text-align:center;}
-  .connect-box{text-align:center;padding:60px 20px;}
-  .connect-box a{
-    display:inline-block;margin-top:16px;background:var(--coral);color:var(--paper);
-    font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.04em;text-transform:uppercase;
-    padding:12px 24px;border-radius:8px;text-decoration:none;
-  }
-  footer{max-width:1100px;margin:32px auto 0;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <span class="eyebrow">Personal Schedule</span>
-      <h1>Weekly Rhythm</h1>
+
+<div class="topbar">
+  <div class="brand"><span class="live"></span>WEEKLY RHYTHM OS <span style="color:var(--muted);">// v1</span></div>
+  <nav><span class="active">HOME</span><span>HABITS</span><span>FINANCE</span><span>GOALS</span><span>HEALTH</span></nav>
+  <div class="topright" id="clock"></div>
+</div>
+
+<div class="layout">
+
+  <div class="col">
+    <div class="card">
+      <div class="operator">
+        <div class="avatar">S</div>
+        <div>
+          <div class="op-name">Sagar</div>
+          <div class="op-role">Weekly Rhythm</div>
+        </div>
+      </div>
+      <div class="stat-pair">
+        <div><div class="k">Habits today</div><div class="v" id="opHabits">0/0</div></div>
+        <div><div class="k">Tasks open</div><div class="v" id="opTasks">0</div></div>
+      </div>
     </div>
-    <div class="status">
-      <span class="dot loading" id="statusDot"></span>
-      <span id="statusText">Checking connection…</span>
-      <button onclick="loadSchedule()">Refresh</button>
+
+    <div class="card">
+      <div class="label">Finance Pulse</div>
+      <div class="big-num" id="financeTotal">$0</div>
+      <div class="sub-num" id="financeSub">today / this month</div>
+      <div class="finance-row">
+        <input id="financeAmount" placeholder="Amount, e.g. -450 or 1200" type="number">
+        <button class="mini" onclick="addFinance()">Add</button>
+      </div>
+      <input id="financeNote" placeholder="Note (optional)" style="margin-top:6px;">
+      <div id="financeRecent" class="events-list" style="margin-top:10px;"></div>
     </div>
-  </header>
-  <div id="content"><div class="msg">Loading…</div></div>
-  <footer>Synced live from Google Calendar via this app's own connection.</footer>
+
+    <div class="card">
+      <div class="label">Today's Tasks</div>
+      <div id="tasks"><div class="msg">Loading…</div></div>
+      <div class="add-row">
+        <input id="taskInput" placeholder="Add a task…" onkeydown="if(event.key==='Enter')addTask()">
+        <button class="mini" onclick="addTask()">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <div class="greeting" id="greeting">Good day.</div>
+      <div class="capture">
+        <input id="quickCapture" placeholder="Capture a task…" onkeydown="if(event.key==='Enter')quickAdd()">
+        <button class="mini" onclick="quickAdd()">Capture</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Habits <span id="habitScore">0/0</span></div>
+      <div class="habit-grid" id="habits"></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Calendar <span class="status"><span class="dot loading" id="calDot"></span><span id="calStatus">syncing…</span></span></div>
+      <div class="week-tabs" id="week"></div>
+      <div id="eventsList" class="events-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Today's Schedule</div>
+      <div id="timeSchedule"></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Weekly Report <button class="mini" onclick="loadReport()">Refresh</button></div>
+      <div id="report"><div class="msg">Click Refresh to generate.</div></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <div class="label">Goals — This Week</div>
+      <div id="goalsWeekly"><div class="msg">Loading…</div></div>
+      <div class="add-row">
+        <input id="goalWeeklyInput" placeholder="Add a weekly goal…" onkeydown="if(event.key==='Enter')addGoal('weekly')">
+        <button class="mini" onclick="addGoal('weekly')">Add</button>
+      </div>
+      <div class="label" style="margin-top:14px;">This Month</div>
+      <div id="goalsMonthly"><div class="msg">Loading…</div></div>
+      <div class="add-row">
+        <input id="goalMonthlyInput" placeholder="Add a monthly goal…" onkeydown="if(event.key==='Enter')addGoal('monthly')">
+        <button class="mini" onclick="addGoal('monthly')">Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Nutrition — Today <span id="kcalToday">0 kcal</span></div>
+      <div id="meals"><div class="msg">Loading…</div></div>
+      <div class="finance-row">
+        <input id="mealName" placeholder="Meal">
+        <input id="mealKcal" placeholder="kcal" type="number" style="max-width:60px;">
+        <button class="mini" onclick="addMeal()">Log</button>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script>
-async function loadSchedule(){
-  const dot = document.getElementById('statusDot');
-  const statusText = document.getElementById('statusText');
-  const content = document.getElementById('content');
-  dot.className = 'dot loading';
-  statusText.textContent = 'Syncing…';
-  content.innerHTML = '<div class="msg">Loading your week…</div>';
+function setClock(){
+  document.getElementById('clock').textContent = new Date().toLocaleString([], {weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+}
+setClock(); setInterval(setClock, 30000);
 
-  try{
-    const statusRes = await fetch('/api/status');
-    const status = await statusRes.json();
+const hour = new Date().getHours();
+document.getElementById('greeting').innerHTML =
+  (hour < 12 ? 'Good morning, Sagar.' : hour < 18 ? 'Good afternoon, Sagar.' : 'Good evening, Sagar.');
 
-    if(!status.connected){
-      dot.className = 'dot error';
-      statusText.textContent = 'Not connected';
-      content.innerHTML = '<div class="connect-box"><div class="msg">This app isn\'t connected to a Google Calendar yet.</div><a href="/auth/google">Connect Google Calendar</a></div>';
-      return;
-    }
-
-    const res = await fetch('/api/events');
-    if(!res.ok){
-      throw new Error('fetch failed');
-    }
-    const data = await res.json();
-    renderTable(data.events || []);
-    dot.className = 'dot';
-    statusText.textContent = 'Synced ' + new Date().toLocaleTimeString();
-  } catch(err){
-    console.error(err);
-    dot.className = 'dot error';
-    statusText.textContent = 'Could not sync';
-    content.innerHTML = '<div class="msg">Couldn\'t reach Google Calendar. Try Refresh.</div>';
-  }
+async function quickAdd(){
+  const input = document.getElementById('quickCapture');
+  if(!input.value.trim()) return;
+  await fetch('/api/tasks', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title: input.value }) });
+  input.value = '';
+  loadTasks();
 }
 
-function tagClass(summary){
-  const s = (summary || '').toLowerCase();
-  if(s.includes('class')) return 'class';
-  if(s.includes('laundry') || s.includes('chore')) return 'chore';
-  return 'default';
+// ---------- Habits ----------
+async function loadHabits(){
+  const res = await fetch('/api/habits');
+  const data = await res.json();
+  const doneCount = data.habits.filter(h => h.done).length;
+  document.getElementById('habitScore').textContent = doneCount + '/' + data.habits.length;
+  document.getElementById('opHabits').textContent = doneCount + '/' + data.habits.length;
+  document.getElementById('habits').innerHTML = data.habits.map(h =>
+    '<div class="habit-tile" onclick="toggleHabit(' + h.id + ')"><div class="row">' +
+    '<span class="box ' + (h.done ? 'on' : '') + '"></span>' +
+    '<span class="row-text ' + (h.done ? 'done' : '') + '">' + h.name + '</span>' +
+    '</div></div>'
+  ).join('');
+}
+async function toggleHabit(id){
+  await fetch('/api/habits/' + id + '/toggle', { method: 'POST' });
+  loadHabits();
 }
 
-function fmtTime(iso, allDay){
-  if(allDay) return 'All day';
-  const d = new Date(iso);
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-}
-
-function fmtDay(iso){
-  const d = new Date(iso);
-  return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-}
-
-function renderTable(events){
-  const content = document.getElementById('content');
-  if(!events.length){
-    content.innerHTML = '<div class="msg">Nothing found on your calendar for the next 7 days.</div>';
+// ---------- Tasks ----------
+async function loadTasks(){
+  const res = await fetch('/api/tasks');
+  const data = await res.json();
+  document.getElementById('opTasks').textContent = data.tasks.filter(t => !t.done).length;
+  if(!data.tasks.length){
+    document.getElementById('tasks').innerHTML = '<div class="msg">No tasks yet.</div>';
     return;
   }
-  const byDay = {};
-  events.forEach(e => {
-    const key = fmtDay(e.start);
-    if(!byDay[key]) byDay[key] = [];
-    byDay[key].push(e);
-  });
-
-  let html = '<div class="table-scroll"><table><thead><tr><th>Day</th><th>Schedule</th></tr></thead><tbody>';
-  Object.keys(byDay).forEach(day => {
-    html += '<tr><th>' + day + '</th><td>';
-    byDay[day].forEach(e => {
-      html += '<span class="tag ' + tagClass(e.summary) + '">' + fmtTime(e.start, e.allDay) + ' — ' + e.summary + '</span>';
-    });
-    html += '</td></tr>';
-  });
-  html += '</tbody></table></div>';
-  content.innerHTML = html;
+  document.getElementById('tasks').innerHTML = data.tasks.map(t =>
+    '<div class="row">' +
+    '<span class="box ' + (t.done ? 'on' : '') + '" onclick="toggleTask(' + t.id + ')"></span>' +
+    '<span class="row-text ' + (t.done ? 'done' : '') + '" onclick="toggleTask(' + t.id + ')">' + t.title + '</span>' +
+    '<span class="delete-x" onclick="deleteTask(' + t.id + ')">✕</span>' +
+    '</div>'
+  ).join('');
+}
+async function addTask(){
+  const input = document.getElementById('taskInput');
+  if(!input.value.trim()) return;
+  await fetch('/api/tasks', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title: input.value }) });
+  input.value = '';
+  loadTasks();
+}
+async function toggleTask(id){
+  await fetch('/api/tasks/' + id + '/toggle', { method: 'POST' });
+  loadTasks();
+}
+async function deleteTask(id){
+  await fetch('/api/tasks/' + id, { method: 'DELETE' });
+  loadTasks();
 }
 
-loadSchedule();
+// ---------- Finance ----------
+async function loadFinance(){
+  const res = await fetch('/api/finance');
+  const data = await res.json();
+  document.getElementById('financeTotal').textContent = '$' + data.total.toLocaleString();
+  document.getElementById('financeSub').textContent =
+    (data.daily >= 0 ? '+' : '') + '$' + data.daily.toLocaleString() + ' today · ' +
+    (data.monthly >= 0 ? '+' : '') + '$' + data.monthly.toLocaleString() + ' this month';
+  document.getElementById('financeRecent').innerHTML = data.recent.map(r =>
+    '<div class="ev">' + r.entry_date.slice(0,10) + ' — ' + (r.amount >= 0 ? '+' : '') + '$' + r.amount + (r.note ? ' · ' + r.note : '') + '</div>'
+  ).join('') || '<div class="msg">No entries yet.</div>';
+}
+async function addFinance(){
+  const amount = document.getElementById('financeAmount').value;
+  const note = document.getElementById('financeNote').value;
+  if(!amount) return;
+  await fetch('/api/finance', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ amount, note }) });
+  document.getElementById('financeAmount').value = '';
+  document.getElementById('financeNote').value = '';
+  loadFinance();
+}
+
+// ---------- Nutrition ----------
+async function loadNutrition(){
+  const res = await fetch('/api/nutrition');
+  const data = await res.json();
+  document.getElementById('kcalToday').textContent = data.totals.kcal + ' kcal';
+  document.getElementById('meals').innerHTML = data.meals.map(m =>
+    '<div class="ev">' + m.meal + ' — ' + m.kcal + ' kcal</div>'
+  ).join('') || '<div class="msg">No meals logged yet.</div>';
+}
+async function addMeal(){
+  const meal = document.getElementById('mealName').value;
+  const kcal = document.getElementById('mealKcal').value;
+  if(!meal.trim()) return;
+  await fetch('/api/nutrition', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ meal, kcal }) });
+  document.getElementById('mealName').value = '';
+  document.getElementById('mealKcal').value = '';
+  loadNutrition();
+}
+
+// ---------- Goals ----------
+async function loadGoals(){
+  const res = await fetch('/api/goals');
+  const data = await res.json();
+  const render = (list) => list.length ? list.map(g =>
+    '<div class="row" onclick="toggleGoal(' + g.id + ')">' +
+    '<span class="box ' + (g.done ? 'on' : '') + '"></span>' +
+    '<span class="row-text ' + (g.done ? 'done' : '') + '">' + g.title + '</span>' +
+    '</div>'
+  ).join('') : '<div class="msg">No goals yet.</div>';
+  document.getElementById('goalsWeekly').innerHTML = render(data.weekly);
+  document.getElementById('goalsMonthly').innerHTML = render(data.monthly);
+}
+async function addGoal(type){
+  const input = document.getElementById(type === 'weekly' ? 'goalWeeklyInput' : 'goalMonthlyInput');
+  if(!input.value.trim()) return;
+  await fetch('/api/goals', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title: input.value, goal_type: type }) });
+  input.value = '';
+  loadGoals();
+}
+async function toggleGoal(id){
+  await fetch('/api/goals/' + id + '/toggle', { method: 'POST' });
+  loadGoals();
+}
+
+// ---------- Calendar ----------
+async function loadCalendar(){
+  const dot = document.getElementById('calDot');
+  const status = document.getElementById('calStatus');
+  try{
+    const statusRes = await fetch('/api/status');
+    const statusData = await statusRes.json();
+    if(!statusData.connected){
+      dot.className = 'dot error';
+      status.textContent = 'not connected';
+      document.getElementById('eventsList').innerHTML = '<div class="connect-box"><div class="msg">Calendar not connected.</div><a href="/auth/google">Connect Google Calendar</a></div>';
+      renderWeek([]);
+      renderTimeSchedule([]);
+      return;
+    }
+    const res = await fetch('/api/events');
+    const data = await res.json();
+    dot.className = 'dot';
+    status.textContent = 'synced';
+    document.getElementById('eventsList').innerHTML = (data.events || []).slice(0,10).map(e => {
+      const d = new Date(e.start);
+      const t = e.allDay ? 'All day' : d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+      return '<div class="ev">' + d.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}) + ' · ' + t + ' — ' + e.summary + '</div>';
+    }).join('') || '<div class="msg">Nothing in the next 7 days.</div>';
+    renderWeek(data.events || []);
+    renderTimeSchedule(data.events || []);
+  } catch(err){
+    dot.className = 'dot error';
+    status.textContent = 'sync failed';
+  }
+}
+function renderWeek(events){
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  document.getElementById('week').innerHTML = days.map((d,i) =>
+    '<div class="d ' + (i===todayIdx?'today':'') + '"><div class="dow">' + d + '</div><div class="num">' + (i - todayIdx + new Date().getDate()) + '</div></div>'
+  ).join('');
+}
+function renderTimeSchedule(events){
+  const today = new Date();
+  const todayStr = today.toDateString();
+  const todays = events.filter(e => new Date(e.start).toDateString() === todayStr);
+  const byHour = {};
+  todays.forEach(e => {
+    if(e.allDay) return;
+    const h = new Date(e.start).getHours();
+    if(!byHour[h]) byHour[h] = [];
+    byHour[h].push(e.summary);
+  });
+  let html = '';
+  for(let h = 0; h < 24; h++){
+    const label = (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? ' AM' : ' PM');
+    const items = byHour[h];
+    html += '<div class="time-row"><div class="time-label">' + label + '</div><div class="time-events">' +
+      (items ? items.map(t => '<span class="time-pill">' + t + '</span>').join('') : '<span class="time-empty">—</span>') +
+      '</div></div>';
+  }
+  document.getElementById('timeSchedule').innerHTML = html;
+}
+
+// ---------- Weekly report ----------
+async function loadReport(){
+  const el = document.getElementById('report');
+  el.innerHTML = '<div class="msg">Loading…</div>';
+  const res = await fetch('/api/report');
+  const data = await res.json();
+  const habitLines = data.habits.map(h => '<div class="ev">' + h.name + ' — ' + h.done_count + 'x this week</div>').join('');
+  el.innerHTML =
+    '<div class="ev">Tasks done — ' + data.tasks.done + ' / ' + data.tasks.total + '</div>' +
+    '<div class="ev">Net money change — ' + (data.financeNet >= 0 ? '+' : '') + '$' + data.financeNet.toLocaleString() + '</div>' +
+    '<div class="ev">Avg daily calories — ' + data.avgDailyKcal + ' kcal</div>' +
+    habitLines;
+}
+
+loadHabits();
+loadTasks();
+loadFinance();
+loadNutrition();
+loadGoals();
+loadCalendar();
+loadReport();
 </script>
 </body>
 </html>
